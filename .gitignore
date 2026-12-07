@@ -1,0 +1,21 @@
+# OS / 编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+
+# 依赖与构建产物
+node_modules/
+dist/
+.wrangler/
+
+# 环境变量与密钥（Cloudflare Pages 请在控制台配置，不要提交）
+.env
+.env.*
+*.local
+
+# 日志与临时文件
+*.log
+npm-debug.log*

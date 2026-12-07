@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>米游抽卡分析 · Lite</title>
+  <link rel="stylesheet" href="css/lite.css">
+</head>
+<body data-game="genshin">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">金</span>
+      <div>
+        <span class="brand-title">米游抽卡分析 · Lite</span>
+        <span class="brand-sub">原神 · 星铁 · 绝区零</span>
+      </div>
+    </div>
+
+    <nav class="game-tabs" aria-label="切换游戏">
+      <button type="button" class="game-tab is-active" data-game="genshin">原神</button>
+      <button type="button" class="game-tab" data-game="hsr">星穹铁道</button>
+      <button type="button" class="game-tab" data-game="zzz">绝区零</button>
+    </nav>
+
+    <div class="top-actions">
+      <button type="button" class="btn" id="aiSettingsBtn"><span class="ai-dot" id="aiStatusDot"></span><span>AI 设置</span></button>
+      <button type="button" class="btn" id="themeBtn" aria-label="切换主题">主题</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- STEP 1: 选队伍 -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <span class="step-tag">STEP 01 · SQUAD</span>
+          <h2>选择配队</h2>
+        </div>
+        <span class="hint">点击任意成员可换人、调命座/星魂/影画或现版本优先专武</span>
+      </div>
+      <div class="preset-row" id="presetRow"></div>
+      <div class="team-grid" id="teamGrid"></div>
+    </section>
+
+    <!-- STEP 2: 下一金抽什么 -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <span class="step-tag">STEP 02 · NEXT GOLD</span>
+          <h2>下一金抽什么</h2>
+        </div>
+        <span class="hint">按每金整队伤害提升 % 自动排序（含现版本优先专武）</span>
+      </div>
+      <div class="verdict-bar" id="verdictBar"></div>
+      <div class="rank-list" id="rankList"></div>
+    </section>
+
+    <!-- STEP 3: 整合 AI 抽卡报告 -->
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <span class="step-tag">STEP 03 · AI REPORT</span>
+          <h2>AI 深度抽卡报告</h2>
+        </div>
+        <span class="hint" id="aiCurrentModelLabel">当前：免 Key 本地研报</span>
+      </div>
+
+      <div class="ai-bar">
+        <select id="budgetSelect" class="select" aria-label="抽卡预算">
+          <option value="预算 1 金（约 90 抽）">预算 1 金</option>
+          <option value="预算 2 金（约 180 抽）" selected>预算 2 金</option>
+          <option value="预算 3 金（约 270 抽）">预算 3 金</option>
+          <option value="预算 4 金以上（高配补强）">预算 4 金+</option>
+        </select>
+        <select id="styleSelect" class="select" aria-label="抽取偏好">
+          <option value="性价比最优">性价比最优</option>
+          <option value="强度冲榜">强度冲榜</option>
+          <option value="备战新版本">备战新版本</option>
+          <option value="厨力补强">厨力补强</option>
+        </select>
+        <input type="text" id="extraNoteInput" class="input ai-note" placeholder="可选补充：如「已有 0+1，先补 2 命还是留抽？」">
+        <button type="button" class="btn btn-primary" id="runAiBtn">生成 AI 报告</button>
+        <button type="button" class="btn" id="runLocalBtn">免 Key 速出</button>
+        <button type="button" class="btn" id="copyReportBtn" hidden>复制报告</button>
+      </div>
+
+      <div class="ai-report" id="aiReportOut">
+        <div class="ai-placeholder">点击「生成 AI 报告」（支持右上角配置 DeepSeek / Gemini / 通义千问 / 硅基流动），或点「免 Key 速出」直接基于上方实测金数排行生成完整抽卡建议。</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 角色配置与换人弹窗 -->
+  <div class="modal" id="memberModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="memberModalTitle">调整成员</h3>
+        <button type="button" class="btn btn-sm" data-close-modal="memberModal">关闭</button>
+      </div>
+
+      <div class="field">
+        <span id="memberConstLabel">命座</span>
+        <div class="const-pills" id="memberConstPills"></div>
+      </div>
+
+      <div class="field-grid">
+        <label class="field">
+          <span id="memberWeaponLabel">优先武器</span>
+          <select id="memberWeaponSelect"></select>
+        </label>
+        <label class="field">
+          <span>精炼 / 叠影 / 星级</span>
+          <select id="memberRefineSelect">
+            <option value="1">1 阶</option><option value="2">2 阶</option><option value="3">3 阶</option><option value="4">4 阶</option><option value="5">5 阶</option>
+          </select>
+        </label>
+      </div>
+      <div style="margin-bottom:14px;">
+        <button type="button" class="btn btn-primary btn-sm" id="applyMemberEquipBtn">套用装备并重算</button>
+      </div>
+
+      <div class="field">
+        <span>更换为其他角色（全 286 人）</span>
+        <input type="text" id="charSearchInput" placeholder="输入角色名或定位搜索...">
+        <div class="char-picker-list" id="charPickerList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI 设置弹窗 -->
+  <div class="modal" id="aiSettingsModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>AI 模型与 API Key 设置</h3>
+        <button type="button" class="btn btn-sm" data-close-modal="aiSettingsModal">关闭</button>
+      </div>
+      <div class="field-grid">
+        <label class="field">
+          <span>AI 服务商</span>
+          <select id="cfgProvider"></select>
+        </label>
+        <label class="field" id="cfgModelField">
+          <span>具体模型</span>
+          <select id="cfgModel"></select>
+        </label>
+      </div>
+      <label class="field" id="cfgKeyField" style="margin-bottom:12px;">
+        <span>API Key（仅保存在本地浏览器）</span>
+        <input type="password" id="cfgApiKey" autocomplete="off">
+      </label>
+      <div class="field-grid" id="cfgCustomFields" style="display:none;">
+        <label class="field">
+          <span>Base URL</span>
+          <input type="text" id="cfgCustomUrl" placeholder="https://api.moonshot.cn/v1">
+        </label>
+        <label class="field">
+          <span>模型 ID</span>
+          <input type="text" id="cfgCustomModel" placeholder="moonshot-v1-8k">
+        </label>
+      </div>
+      <p class="hint" id="cfgHint" style="margin:0 0 14px;line-height:1.5;"></p>
+      <button type="button" class="btn btn-primary" id="saveAiCfgBtn">保存设置</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="data/pull-data.js"></script>
+  <script src="data/constellations.js"></script>
+  <script src="data/equipment.js"></script>
+  <script src="js/pull-engine.js"></script>
+  <script src="js/pull-app.js"></script>
+</body>
+</html>
